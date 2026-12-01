@@ -58,3 +58,5 @@ docs/superpowers/
 # pr-review eval fixtures (kept locally, not shared to remote)
 plugins/embla-core/skills/pr-review/evals/
 
+# Playwright MCP snapshots, console logs and screenshots
+.playwright-mcp/

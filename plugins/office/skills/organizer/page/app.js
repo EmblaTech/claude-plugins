@@ -492,16 +492,35 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
   document.getElementById("tab-assistant").onclick = () => showTab("assistant");
   showTab((() => { try { return localStorage.getItem(TKEY) === "assistant" ? "assistant" : "cards"; } catch { return "cards"; } })());
 
-  // ---- Theme switcher: Auto / Light / Dark, remembered per viewer; `data-theme` on <html> picks the Theme's block,
-  // none follows the system. page.html's inline script applies the stored choice before first paint.
-  const THKEY = "organizer.theme";
+  // ---- Theme switcher: one button cycling Auto → Light → Dark, its icon the current choice; remembered per viewer.
+  // `data-theme` on <html> picks the Theme's block, none follows the system. page.html's inline script applies the stored
+  // choice before first paint.
+  const THKEY = "organizer.theme", THEMES = ["auto", "light", "dark"], TNAME = { auto: "Auto", light: "Light", dark: "Dark" };
+  const TICON = {
+    auto: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M8 2.25a5.75 5.75 0 0 0 0 11.5Z"/></svg>',
+    light: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06"/></svg>',
+    dark: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg>'
+  };
+  const themeBtn = document.getElementById("theme");
+  let theme;
   const setTheme = (t, save) => {
+    theme = t;
     if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-    document.querySelectorAll("#theme button").forEach(b => b.setAttribute("aria-pressed", String(b.value === t)));
+    const next = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
+    themeBtn.innerHTML = TICON[t];
+    themeBtn.title = "Theme: " + TNAME[t] + " (click for " + TNAME[next] + ")";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
     if (save) try { localStorage.setItem(THKEY, t); } catch {}
   };
-  document.querySelectorAll("#theme button").forEach(b => { b.onclick = () => setTheme(b.value, true); });
+  themeBtn.onclick = () => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length], true);
   setTheme(OZ.themeChoice((() => { try { return localStorage.getItem(THKEY); } catch { return null; } })()), false);
+
+  // Refresh now: one poll out of turn; the button waits (and spins) until it is done.
+  const reloadBtn = document.getElementById("reload");
+  reloadBtn.onclick = async () => {
+    reloadBtn.disabled = true;
+    try { await poll(); } finally { reloadBtn.disabled = false; }
+  };
 
   // ---- Assistant: Cloud chats (ADR 0005), one on the Assistant tab and one per card. The page keeps the turns in the
   // artifact `db` (the last conversation per chat, until "New conversation"); every call starts with the rules turn
