@@ -55,6 +55,8 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
   // ROWS: task rows expanded in place; ROWGET: the one `get` each of them reads (an Error when it failed). EXP holds only
   // the series lists a meeting card opens ("s<n>").
   const LIFTED = {}, EXP = new Set(), TREE = {}, WALKED = new Set(), ROWS = new Set(), ROWGET = {}, T_LOADING = new Map();
+  // GROUPS: the folded groups («collapsed») the user has unfolded, by section and group, so a re-render keeps them open.
+  const GROUPS = new Set();
   const tree = OZ.lazyTree(n => tracker.children(n));
   // Silence is the signal: no fresh run means nothing could report the failure.
   const stale = () => !LOAD_ERR && OZ.isStale(STATUS?.meta.updated, Date.now(), CFG.staleHours || 26);
@@ -281,7 +283,8 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
     const due = issue.targetDate; if (due) bs.append(el("span", "badge accent", "due " + dm(due)));
     const end = el("span", "row-end"); end.append(openIcon(issue.url), actions(ri, {}, rel));
     head.append(caret, ...(issue.ref ? [el("span", "cm-meta", issue.ref)] : []), el("span", "title", issue.title), bs, end);
-    head.onclick = e => { if (!e.target.closest("a, button, .term")) toggle(); };
+    // A click in the gaps around ✓ ✕ ⏸ or in the day popover is a missed button, not a click on the row.
+    head.onclick = e => { if (!e.target.closest("a, button, .term, .row-end")) toggle(); };
     const err = el("div", "err"); err.dataset.err = n;
     row.append(head, err);
     if (open) {
@@ -359,7 +362,7 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
           .catch(e => showErr(n, "The \"replied\" label was not removed: " + failText(e)));
       }
     };
-    head.onclick = e => { if (!e.target.closest("a, button, .term")) toggle(); };
+    head.onclick = e => { if (!e.target.closest("a, button, .term, .acts")) toggle(); };
     head.onkeydown = e => { if (e.target === head && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } };
     return node;
   }
@@ -411,7 +414,12 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
       [...groups.entries()].sort((x, y) => x[1].rank - y[1].rank).forEach(([name, gr]) => {
         const label = name + (gr.collapsed && name ? " · " + gr.items.length : "");
         let box;
-        if (gr.collapsed) { box = el("details", "sub"); const s = el("summary"); s.append(el("h2", "sub-title", label)); box.append(s); }
+        if (gr.collapsed) {
+          const gk = JSON.stringify([sec.id, name]);
+          box = el("details", "sub"); box.open = GROUPS.has(gk);
+          box.ontoggle = () => { if (box.open) GROUPS.add(gk); else GROUPS.delete(gk); };
+          const s = el("summary"); s.append(el("h2", "sub-title", label)); box.append(s);
+        }
         else { box = el("div", "sub"); if (name) box.append(el("h2", "sub-title", label)); }
         gr.items.forEach(i => box.append(card(i, sec)));
         g.append(box);
