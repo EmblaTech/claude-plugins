@@ -126,6 +126,14 @@ details.sub[open] > summary::before { content: "▾ "; }
 .md h1, .md h2, .md h3, .md h4 { margin: var(--space-sm) 0 var(--space-xs); }
 .open-icon { display: inline-flex; align-self: center; color: var(--color-muted); }
 .open-icon:hover, .open-icon:focus-visible { color: var(--color-primary); }
+
+/* Header icon buttons: Refresh now, and the theme switcher showing the current choice. */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; align-self: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--color-hairline); border-radius: var(--rounded-sm); background: var(--color-surface); color: var(--color-muted); cursor: pointer; }
+.icon-btn:hover, .icon-btn:focus-visible { border-color: var(--color-primary); color: var(--color-primary); outline: none; }
+.icon-btn:disabled { cursor: default; }
+#reload:disabled svg { animation: oz-spin .8s linear infinite; }
+@keyframes oz-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #reload:disabled svg { animation: none; } #reload:disabled { opacity: .5; } }
 .prompt { position: relative; }
 .prompt .btn { position: absolute; top: var(--space-sm); right: var(--space-sm); }
 
