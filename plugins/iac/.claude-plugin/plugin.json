@@ -1,0 +1,6 @@
+{
+  "name": "iac",
+  "version": "0.1.1",
+  "description": "Azure infrastructure for developers without DevOps experience: a plain-language interview about an existing app that produces a recorded design and first-draft Terraform code (infrastructure as code) for an experienced engineer to review, without ever deploying anything.",
+  "license": "Apache-2.0"
+}

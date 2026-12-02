@@ -1,6 +1,6 @@
 # Embla Claude Plugins
 
-A [Claude Code](https://docs.claude.com/en/docs/claude-code) **plugin marketplace** for the Embla organisation. It ships shared skills that other Embla repos install to get AI-assisted developer workflows: Jira integration, PR review, branch/commit conventions, sprint planning, deployment, Claude Code setup audits, and GDPR compliance.
+A [Claude Code](https://docs.claude.com/en/docs/claude-code) **plugin marketplace** for the Embla organisation. It ships shared skills that other Embla repos install to get AI-assisted developer workflows: Jira integration, PR review, branch/commit conventions, sprint planning, deployment, Claude Code setup audits, GDPR compliance, and Azure infrastructure as code.
 
 ## Contents
 
@@ -20,6 +20,7 @@ A [Claude Code](https://docs.claude.com/en/docs/claude-code) **plugin marketplac
 | [`project-setup`](plugins/project-setup) | 0.4.0 | Audit a project's Claude Code setup, review session history, set up OpenWiki, compact CLAUDE.md files |
 | [`grc-gdpr`](plugins/grc-gdpr) | 1.0.4 | GDPR compliance: code/system audits, privacy notices, DPAs, DPIAs, article-cited Q&A (vendored, MIT) |
 | [`office`](plugins/office) | 0.1.0 | Office automation for HR and marketing: recurring staff greetings as branded cards and email drafts |
+| [`iac`](plugins/iac) | 0.1.0 | Infrastructure as code: Azure infrastructure design interview and first-draft Terraform for expert review |
 
 Install only the plugins you need. Each one adds its skill descriptions to every session's context.
 
@@ -40,6 +41,7 @@ From inside Claude Code in the consuming repo:
 /plugin install project-setup@embla-claude-plugins
 /plugin install grc-gdpr@embla-claude-plugins
 /plugin install office@embla-claude-plugins
+/plugin install iac@embla-claude-plugins
 ```
 
 ### 3. Share the setup with your team (recommended)
@@ -117,6 +119,14 @@ This plugin is vendored from an MIT-licensed upstream with local citation patche
 |---|---|---|
 | `brand-posts` | `/office:brand-posts [YYYY-MM-DD]` or `/office:brand-posts setup` | Find the day's birthdays, work anniversaries and holidays, and write a branded card plus an email draft for each; a person reviews and sends |
 | `organizer` | `/office:organizer sync [section]`, `/office:organizer setup` or `/office:organizer <instruction>` | Keep one person's Organizer dashboard, a prep page (a claude.ai artifact) of meeting briefs, open PRs and tasks on a tracker (GitHub issues or the artifact database); an hourly sync updates the cards and follows up on the user's comments |
+
+### `iac`
+
+Infrastructure as code for developers without DevOps experience. Needs the `mattpocock-skills`, `azure` and `terraform` (HashiCorp) plugins; the skill checks for them and gives the install commands. Version 0.1.0 is still being tested: an experienced person must review the output before anything is deployed.
+
+| Skill | Invocation | Purpose |
+|---|---|---|
+| `azure-infrastructure-builder` | `/iac:azure-infrastructure-builder` | Lead a design interview for an existing codebase, then write first-draft Terraform with DESIGN.md, ADRs and REVIEW-NOTES.md for expert review; never deploys |
 
 ## Repository layout
 
