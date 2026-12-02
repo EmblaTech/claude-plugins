@@ -30,7 +30,7 @@
     {
       "name": "iac",
       "source": "./plugins/iac",
-      "description": "Azure infrastructure design interview and first-draft Terraform for expert review",
+      "description": "Azure infrastructure for developers without DevOps experience: a plain-language interview about an existing app that produces first-draft Terraform code (infrastructure as code) for an experienced engineer to review",
       "license": "Apache-2.0"
     }
   ]
