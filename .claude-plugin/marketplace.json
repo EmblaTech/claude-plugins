@@ -26,6 +26,12 @@
       "source": "./plugins/office",
       "description": "Office automation for HR, marketing and individuals: recurring staff greetings as branded cards and email drafts, and the Organizer, a personal prep page for meetings, PRs and tasks",
       "license": "Apache-2.0"
+    },
+    {
+      "name": "iac",
+      "source": "./plugins/iac",
+      "description": "Azure infrastructure for developers without DevOps experience: a plain-language interview about an existing app that produces first-draft Terraform code (infrastructure as code) for an experienced engineer to review",
+      "license": "Apache-2.0"
     }
   ]
 }
