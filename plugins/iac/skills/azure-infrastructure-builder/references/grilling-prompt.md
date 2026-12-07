@@ -14,6 +14,7 @@ Placeholders for both prompts. Drop a line only when it contains nothing but an 
 | `{{3A_ASSUMPTIONS}}` | The 3a assumptions, one line each, saying "the alert recipients" wherever an address would go; also copy them into `{{ASSUMPTIONS_PATH}}` | no assumptions |
 | `{{EXPLANATION_DEPTH}}` | "full: define every term" or "brief" | never |
 | `{{BUDGET_RULE}}` | Defined below the template | never |
+| `{{TERRAFORM_RUN}}` | The "How Terraform runs" line confirmed in 3a | never |
 | `{{GROUND_RULES}}` | "Ground rules (\"this skill\" means this prompt):" followed by the Ground rules list, word for word | never |
 | `{{LOG_PATH}}` | The process-log path from 3a | logging off |
 | `{{LOGGING_RULES}}` | The logging rules block below | logging off |
@@ -28,6 +29,7 @@ Fixed inputs. These are already decided, so don't ask about them again:
 - Expected users and busy times: {{LOAD}}
 - Monthly cost limit: {{COST_LIMIT}}
 - Alert recipients: the addresses in .azure/alert-recipients.txt.
+- How Terraform runs: {{TERRAFORM_RUN}}
 
 Design infrastructure for:
 {{SERVICE_LIST}}
@@ -54,7 +56,7 @@ How to run the grilling:
 - My answer decides. Label each decision [User choice] or [Accepted default].
 - When the code can't answer something and I don't know, use the recommendation or a safe default. Record every assumption in {{ASSUMPTIONS_PATH}}, with what it covers and why it was needed.
 - Write the glossary and ADRs to the locations in CLAUDE.md as decisions are made, not at the end.
-- Make sure the questions cover: hosting for each service, identity and how each service authenticates to its secrets store, least-privilege access for each identity, networking and which services must be private, persistent storage, logging and alerting (raise any privacy-related changes, e.g. redaction, GDPR, personal data, PII, national IDs, in the last 50 commit messages), DNS and certificates, provider versions (Azure Verified Modules often lag a new azurerm major version), the state backend, and who or what runs Terraform.
+- Make sure the questions cover: hosting for each service, identity and how each service authenticates to its secrets store, least-privilege access for each identity, networking and which services must be private, persistent storage, logging and alerting (raise any privacy-related changes, e.g. redaction, GDPR, personal data, PII, national IDs, in the last 50 commit messages), DNS and certificates, and provider versions (Azure Verified Modules often lag a new azurerm major version).
 
 Design rules. Apply each one while deciding every question it touches, not only at the end. The design must:
 - put every resource in {{REGION}}. If a service isn't available there, raise it as a question.
@@ -68,8 +70,9 @@ Design rules. Apply each one while deciding every question it touches, not only 
 - give every manual step its order relative to terraform apply and to app start (e.g. a per-secret role grant fails if the secret doesn't exist before apply).
 - alert on missing activity for background jobs (no normal-run log for a set time), not only on errors. Point availability tests only at endpoints that trigger no paid or heavy work (e.g. a re-index or external fetch).
 - show every running cost estimate as a range that includes every "possible" cost already flagged (e.g. NAT gateways), in one currency throughout.
-- deploy each environment's own image or tag, never one shared tag such as :latest, wherever environment config is built into the artefact (environment-specific Dockerfiles, frontend environment files). Check the Dockerfiles and env files directly, not the README.
-- let whoever runs Terraform create every planned resource, including resource groups (they don't exist before the first apply), subscription-scoped items (e.g. budgets) and resource provider registration. Grant only roles actually used, on the resources they actually target (e.g. role-admin on a shared vault, not on our own resource groups).
+- start every container app on a public placeholder image; the application pipeline pushes and deploys the real images, so image pushing and deploy identities stay out of the design. Where environment config is built into an image (check the Dockerfiles and env files, not the README), add "build and tag one image per environment" to APP-TEAM-NOTES.md.
+- put subscription-level work in a bootstrap root a cloud admin applies once per subscription: state storage, the project resource groups, resource provider registrations, any subscription-scoped item (e.g. a subscription budget), and an Entra deployer group with Contributor on the project resource groups, Storage Blob Data Contributor on the state storage, and, on each shared vault or registry, a role-assignment right limited by condition to the roles the design grants. Grant only roles actually used, on the resources they actually target.
+- put each environment in its own Terraform root ({{TERRAFORM_PATH}}/<environment>, e.g. {{TERRAFORM_PATH}}/test) with its own state key and its own values, each calling one shared module in {{TERRAFORM_PATH}}/modules/environment. Each root serves exactly one environment, so no var-file or state key switches it.
 - say, if a pipeline runs Terraform, how it gets values that are git-ignored locally (e.g. alert addresses as secured variables), and keep plans from printing them in pipeline logs.
 - let "trusted Azure services" bypass a storage firewall only when something needs it, and record the scope of registry pull rights (registry-wide or per repository). Record either choice as a decision.
 - record, for each existing shared resource (e.g. vaults, registries, DNS), how access is granted, whether a vault uses RBAC or access policies (per-secret access needs RBAC), and whether its firewall would block our apps. If giving our apps access changes anything another team's IaC manages, raise it as a question and mark it "needs reviewer decision".

@@ -14,8 +14,8 @@ The user may have no DevOps knowledge. The output is a first-draft Terraform for
 
 Restate these in every prompt you build; a prompt may run after `/clear`.
 
-- **Stop when blocked.** If a hook, permission rule or auto mode blocks anything, stop and tell the user. Don't try another way.
-- **Never deploy.** Never run `terraform apply`, `destroy`, `import`, `taint`, any `terraform state` command, or any `az deployment` command. `terraform plan` only after the Terraform is written, and only if the user asks.
+- **Stop when blocked.** If a hook, permission rule or auto mode blocks anything, stop and tell the user. Don't try another way. Optional checks (subscription scan, speculative plan, alert-address search) are the exception: record what was skipped and carry on.
+- **Never deploy.** Never run `terraform apply`, `destroy`, `import`, `taint`, any `terraform state` command, or any `az deployment` command. `terraform plan` is read-only: run it only after the Terraform is written, in a copy outside the repos, with `-lock=false`.
 - **Azure MCP is read-only:** lookups, guidance and price checks only.
 - **This skill outranks the planner** wherever their instructions conflict.
 - **No secrets anywhere.** Setting names are fine; values never go into prompts, logs, docs, tfvars or Terraform.
@@ -42,7 +42,7 @@ If .azure/infrastructure-plan.json or the Terraform folder from an earlier run e
 | terraform:terraform-style-guide | Available-skills list | `/plugin marketplace add hashicorp/agent-skills`, then `/plugin install terraform@hashicorp` |
 | terraform:azure-verified-modules | Available-skills list | Same as terraform-style-guide |
 
-The Terraform CLI is optional: Step 5 uses it for fmt, validate and lock, and skips them if it's missing. Install with `winget install Hashicorp.Terraform` or `brew install hashicorp/tap/terraform`.
+The Terraform CLI is optional: Step 5 uses it for fmt, validate, lock and a read-only plan (the plan also needs the Azure CLI), and skips them if it's missing. Install with `winget install Hashicorp.Terraform` or `brew install hashicorp/tap/terraform`.
 
 Report each skill as found or missing. For any missing, give its install command, tell the user to restart Claude Code and run this skill again, and stop.
 
@@ -70,7 +70,7 @@ Preflight checks. Report them as a short list. A check fails only when it can't 
 2. **Skills config:** use any existing mattpocock-skills setup in `CLAUDE.md` (issue tracker, glossary and ADR locations) rather than creating a second one.
 3. **Read restrictions:** list the paths `.claude/settings.json` blocks, and what any hook it configures blocks (paths, search patterns, email domains).
 4. **Memory:** say whether saved memories exist.
-5. **Existing Terraform hints:** whether an HCP Terraform login file exists (Windows `%APPDATA%/terraform.d/credentials.tfrc.json`, others `~/.terraform.d/credentials.tfrc.json`; check existence only, never read it), and the names of any Terraform folders or backend mentions in the repos and their docs.
+5. **Existing Terraform:** the names of any Terraform folders or backend mentions in the repos and their docs.
 
 ## Step 3: Design with grill-with-docs and the planner
 
@@ -81,7 +81,7 @@ Propose these in one summary, in plain English, for the user to confirm or edit.
 - **Services in scope**, each with folder and deploy branch (projects, Dockerfiles, frontend apps, Python services). If a repo isn't on its deploy branch, say so and ask the user to switch before 3c.
 - **Terraform and docs location.** Default `infra/` at the main repo root.
 - **Starting point:** greenfield, or existing Key Vaults, container registries, DNS zones, subscriptions or HCP Terraform workspaces to fit. Each existing item becomes a constraint. Default if unknown: greenfield.
-- **Existing Terraform.** Show the preflight hints and ask: "Does your team already use Terraform somewhere, and do you know where it keeps its records? (yes / no / I don't know)". If unknown, pick a default and mark "check the company's existing Terraform setup (where state is kept, how Terraform is run, e.g. HCP Terraform or a pipeline)" as "needs reviewer decision", linked to both the state backend and who-runs-Terraform questions.
+- **How Terraform runs:** a team lead runs the Terraform CLI after `az login`; state goes in an Azure Storage backend with Entra ID sign-in and no access keys; a one-time bootstrap creates it. Say this once with the preflight findings. Switch only if the user clearly knows their team runs Terraform another way (e.g. HCP Terraform or a pipeline), and record the switch as [User choice].
 - **Evidence:** application code and config where read rules allow; Dockerfiles for runtime needs only (language versions, start commands, ports). Exclude pipelines, docker-compose and existing IaC.
 - **Context to ignore**, such as an org-level `CLAUDE.md` about other products.
 - **Process log:** off by default. If on, default `infra/docs/process-log.md`; if personal, suggest `.git/info/exclude`.
@@ -118,12 +118,13 @@ Done when the grilling has ended and `.azure/infrastructure-plan.json` has `meta
    - Do any two decisions contradict each other?
    - Are claims from unverified sources (such as region availability) marked unverified?
    - Does the estimated monthly cost fit the limit? If not, show the gap and the biggest cost drivers. With no limit, report the estimate.
-   - Search files git would commit (tracked or untracked, not ignored), except those the read restrictions block, for the exact addresses in `.azure/alert-recipients.txt`; none may match. If the search is blocked, mark it "needs reviewer decision" in REVIEW-NOTES.md and continue; this is the only exception to "Stop when blocked".
+   - Search files git would commit (tracked or untracked, not ignored), except those the read restrictions block, for the exact addresses in `.azure/alert-recipients.txt`; none may match. If the search is blocked, mark it "needs reviewer decision" in REVIEW-NOTES.md and continue.
 4. For each failed or unclear item, explain it in plain English, recommend a fix, and apply it to DESIGN.md unless the user objects. Mark any fix you're unsure of "needs reviewer decision".
 5. Write `{{TERRAFORM_PATH}}/REVIEW-NOTES.md` for the experienced reviewer, keeping anything already recorded there: every [Accepted default], every accepted [Claude's judgement] recommendation, every assumption, every self-check item that failed or is uncertain, everything marked "needs reviewer decision", and anything the planner couldn't check.
-6. Check that counts and numbers (e.g. identities, role grants, costs) agree across DESIGN.md, `.azure/infrastructure-plan.json` and REVIEW-NOTES.md. Fix any mismatch between DESIGN.md and REVIEW-NOTES.md, and list every difference from the approved plan in REVIEW-NOTES.md.
+6. Write `{{TERRAFORM_PATH}}/APP-TEAM-NOTES.md` for the application team: every code or pipeline change the design relies on or found risky, one line each with file and reason, including every Dockerfile base image past its end of support with a supported version to move to. Link it from REVIEW-NOTES.md. Keep these out of DESIGN.md.
+7. Check that counts and numbers (e.g. identities, role grants, costs) agree across DESIGN.md, `.azure/infrastructure-plan.json` and REVIEW-NOTES.md. Fix any mismatch between DESIGN.md and REVIEW-NOTES.md, and list every difference from the approved plan in REVIEW-NOTES.md.
 
-Done when every self-check item passes, has an applied fix, or is listed in REVIEW-NOTES.md as "needs reviewer decision", step 6 leaves no mismatch, and the user has seen the result.
+Done when every self-check item passes, has an applied fix, or is listed in REVIEW-NOTES.md as "needs reviewer decision", step 7 leaves no mismatch, and the user has seen the result.
 
 ## Step 5: Hand over to the Terraform skills
 
@@ -136,5 +137,4 @@ Remind them to `/export` again at the end. If they'd rather stay in this session
 When the Terraform is written, offer these without starting them:
 
 - An independent review in a fresh session against DESIGN.md, the code and the self-check.
-- A speculative plan in a copy of the code outside the repo, never applied. Roots that look up shared resources need the shared root applied first, or the lookup stubbed.
 - An expert review of DESIGN.md, REVIEW-NOTES.md and the Terraform.
