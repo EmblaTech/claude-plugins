@@ -74,7 +74,13 @@ A marker is `<!-- oz {…} -->` on its own line before the signature of a signed
 
 ## Status record
 
-One open record, key `status`, labelled `oz:status`. Each run rewrites its body: one line, in the user's language, per source that failed and per thing Claude could not do. Its `meta` holds `updated` (the run time, ISO), `answered` (see [comments.md](comments.md)) and `cursors` (`{"<source id>": "<ISO>"}`). `updated` is only the heartbeat of the last Sync run; `cursors` maps each source id to the time up to which it was read (the time its last successful read began), and a source missing from it is read in full. A Sync run rewrites only the entries of the sources it read. When all is well, the body is empty. The page shows the body as a banner. Send one PushNotification only when the body's problems change: a new problem, or a source that recovered. A source read again drops its line, which is its recovery. When the status record itself can not be written, send the problems in a PushNotification and end the run's report with them. A run that reports nothing at all shows on the page: it warns when `updated` is older than `stale-hours`.
+One open record, key `status`, labelled `oz:status`. Each run writes its body fresh from this run's failures, one line each, in the user's language:
+
+```
+<source or step id>: <what did not happen> — «<the error its call returned, quoted>»
+```
+
+A missing tool or MCP takes the error's place as `«no tool: <name>»`. Work with no error behind it is not a failure and has no line: the run finishes it. Its `meta` holds `updated` (the run time, ISO), `answered` (see [comments.md](comments.md)) and `cursors` (`{"<source id>": "<ISO>"}`). `updated` is only the heartbeat of the last Sync run; `cursors` maps each source id to the time up to which it was read (the time its last successful read began), and a source missing from it is read in full. A Sync run rewrites only the entries of the sources it read. When all is well, the body is empty. The page shows the body as a banner. Send one PushNotification only when the body's problems change: a new problem, or a source that recovered. A source read again drops its line, which is its recovery. When the status record itself can not be written, send the problems in a PushNotification and end the run's report with them. A run that reports nothing at all shows on the page: it warns when `updated` is older than `stale-hours`.
 
 ## Other storage modes
 
