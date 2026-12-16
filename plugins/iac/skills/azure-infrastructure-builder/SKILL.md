@@ -115,6 +115,7 @@ Done when the grilling has ended and `.azure/infrastructure-plan.json` has `meta
    - Does each identity get only the secrets it needs, not the whole vault?
    - Does anything that runs "exactly one instance" overlap during rollouts? Is that acceptable?
    - Do slow-starting services have startup probes long enough for their boot time?
+   - Which internet-facing endpoints need no sign-in, and does any trigger paid or heavy work? Is any debug or API-documentation feature (e.g. Swagger) on in prod? List each in APP-TEAM-NOTES.md.
    - Do any two decisions contradict each other?
    - Are claims from unverified sources (such as region availability) marked unverified?
    - Does the estimated monthly cost fit the limit? If not, show the gap and the biggest cost drivers. With no limit, report the estimate.
