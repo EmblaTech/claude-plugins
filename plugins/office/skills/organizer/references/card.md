@@ -48,9 +48,13 @@ A card with subtasks shows «Subtasks: N», the way a meeting shows its tasks: u
 
 Every claim names its source inline (file + date, or a link). Where sources are thin, say so.
 
+## A card the user edited
+
+The user edits a card's title and body from its Cloud chat on the page, which sets `meta.edited`. A card that carries `meta.edited` is always built on its current title and body: keep the user's cuts and wording, and change only what new sources contradict or add.
+
 ## Metadata
 
-The main run writes `meta` beside `key`, stored as the storage reference's Encoding says. Its fields: `section`, `group`, `groupRank`, `collapsed`, `lead`, `badges`, `author`, `repo`, `updated`, `event`, `built`.
+The main run writes `meta` beside `key`, stored as the storage reference's Encoding says. Its fields: `section`, `group`, `groupRank`, `collapsed`, `lead`, `badges`, `author`, `repo`, `updated`, `event`, `built`, `edited`.
 
 - `section`: the `[[section]]` id. A card with an unknown section shows in a catch-all group.
 - `group`: the heading the card sits under inside its section; `groupRank` orders the groups (low first); `collapsed: true` folds the group.
@@ -58,3 +62,4 @@ The main run writes `meta` beside `key`, stored as the storage reference's Encod
 - `badges`: `[{"text", "tone"}]`, tone one of `accent`, `ok`, `warn`, `ai`, `muted`.
 - `author`, `repo`, `updated` (ISO): what a section's filter chips match on.
 - `event` (`{id, modified}`) and `built` (ISO): the origin event and when a meeting's brief was built; the meetings section compares them with the next Sync run's calendar read and notes commits.
+- `edited` (ISO): when the user last edited the card's title or body on the page. Only the page sets it; the main run keeps it on every write ([A card the user edited](#a-card-the-user-edited)).

@@ -179,6 +179,23 @@ test("github: removeLabel writes the fresh set without it, and refuses when the 
   await assert.rejects(tracker.removeLabel(7, "oz:needs-you"), { code: "stale" });
 });
 
+test("github: update writes title and body, the meta it was given as the marker line; a marker in the new body is dropped", async () => {
+  const { tracker, calls } = fakeGithub({ "issue_write:update": { number: 7 } });
+  const meta = { ...META, edited: NOW };
+  await tracker.update(7, { title: "Short", body: "## Brief\nNew.\n\n<!-- oz {\"key\":\"other\"} -->", meta });
+  assert.deepEqual(calls, [{ tool: "issue_write", input: { method: "update", issue_number: 7, title: "Short",
+    body: "## Brief\nNew.\n\n<!-- oz " + JSON.stringify(meta) + " -->" } }]);
+  const [back] = await fakeGithub({ list_issues: { issues: [{ ...ISSUE, body: calls[0].input.body }] } }).tracker.list({ labels: [] });
+  assert.deepEqual(back.meta, meta);
+  assert.equal(back.body, "## Brief\nNew.");
+});
+
+test("github: update refuses a meta without its key and writes nothing, so a bad read never drops the record's key", async () => {
+  const { tracker, calls } = fakeGithub({ "issue_write:update": { number: 7 } });
+  await assert.rejects(tracker.update(7, { title: "x", body: "y", meta: { section: "tasks" } }), { code: "stale" });
+  assert.equal(calls.length, 0);
+});
+
 test("github: ids are issue numbers, written #N", () => {
   const { tracker } = fakeGithub({});
   assert.equal(tracker.parseId("12"), 12); assert.equal(tracker.parseId("x"), null); assert.equal(tracker.parseId(0), null);
@@ -227,6 +244,17 @@ test("artifact-db: the page writes by merge only its own fields, each with updat
   assert.deepEqual(writes, [
     { op: "update", path: "records/task_x", d: { startDate: "2026-11-20", updated: NOW } },
     { op: "update", path: "records/task_x", d: { state: "done", updated: NOW } }]);
+});
+
+test("artifact-db: update merges title, body and the whole meta (its key stays the doc's own); the rest stays", async () => {
+  const { tracker, writes } = dbTracker({ "records/task_x": DOC });
+  const rec = await tracker.get("task_x");
+  await tracker.update("task_x", { title: "Short", body: "## Brief\nNew.", meta: { ...rec.meta, edited: NOW } });
+  assert.deepEqual(writes, [{ op: "update", path: "records/task_x",
+    d: { title: "Short", body: "## Brief\nNew.", meta: { section: "tasks", lead: "20.11", edited: NOW }, updated: NOW } }]);
+  const back = await tracker.get("task_x");
+  assert.deepEqual(back.meta, { key: "task_x", section: "tasks", lead: "20.11", edited: NOW });
+  assert.deepEqual([back.labels, back.priority, back.state], [DOC.labels, "High", "open"]);
 });
 
 test("artifact-db: removeLabel re-reads the labels first and refuses when the label is gone", async () => {

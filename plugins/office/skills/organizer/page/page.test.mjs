@@ -103,6 +103,16 @@ test("links: a created task the text does not mention is appended, a mentioned o
   assert.equal(OZ.withLinks("Made #task_ab.", key), "Made #task_ab. [#task_a](#task_a)");
 });
 
+test("card edit: a new title or body over the record as read, its meta kept whole plus edited", () => {
+  const rec = { title: "Weekly sync", body: "## Brief\nLong.", meta: { key: "mtg_x", section: "meetings", built: "2026-11-17T08:00:00Z" } };
+  const now = "2026-11-18T10:00:00.000Z";
+  assert.deepEqual(OZ.cardEdit(rec, { body: " ## Brief\nShort. " }, now),
+    { title: "Weekly sync", body: "## Brief\nShort.", meta: { key: "mtg_x", section: "meetings", built: "2026-11-17T08:00:00Z", edited: now } });
+  assert.deepEqual(OZ.cardEdit(rec, { title: "Weekly\nsync  now" }, now).title, "Weekly sync now");
+  assert.equal(OZ.cardEdit(rec, { title: "New" }, now).body, "## Brief\nLong.");
+  assert.throws(() => OZ.cardEdit(rec, { title: " ", body: "" }, now), /nothing was changed/);
+});
+
 test("snooze from a Cloud chat: only a real date after today", () => {
   assert.equal(OZ.snoozeUntil("2026-11-12", "2026-11-10"), "2026-11-12");
   assert.equal(OZ.snoozeUntil("2026-11-10", "2026-11-10"), null);

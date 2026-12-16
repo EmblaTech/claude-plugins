@@ -4,8 +4,8 @@ How the [tracker contract](../tracker.md) runs on the dashboard page's own artif
 
 ## Writes
 
-- **Runs**: every `update`, `set` on an existing document and `delete` passes `if_version` from a fresh `get`. On `version_mismatch`, re-read, re-apply the change and retry. So a run never overwrites the page.
-- **The page**: writes only by `update` (merge) and only its own fields: `state`, `startDate`, `priority`, `targetDate`, `labels`, a new task, a comment. It re-reads `labels` just before writing them. Accepted risk: a page label write can overwrite a run's label change from the last few seconds.
+- **Runs**: every `update`, `set` on an existing document and `delete` passes `if_version` from a fresh `get`. On `version_mismatch`, re-read, re-apply the change and retry; when the re-read shows a new `meta.edited`, skip the card instead, as SKILL.md step 5 says. So a run never overwrites the page.
+- **The page**: writes only by `update` (merge) and only its own fields: `state`, `startDate`, `priority`, `targetDate`, `labels`, a new task, a comment, and `title`, `body` and the whole `meta` on the user's card edit. It re-reads `labels` just before writing them. Accepted risk: a page label write can overwrite a run's label change from the last few seconds.
 - **One writer per run**: the Sync's main thread writes one record at a time, as in GitHub mode; `if_version` is the only guard. Use `batch` (≤50 writes) where a group must land together, as `addComment` does; single writes need no approval click either (findings).
 
 ## Operations

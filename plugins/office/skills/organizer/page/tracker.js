@@ -26,6 +26,8 @@ export function githubTracker({ call, owner, repo, server = "github" }) {
     for (const m of text.matchAll(META)) { try { meta = JSON.parse(m[1]); } catch { meta = {}; } }
     return { meta, body: text.replace(META, "").replace(/\x3c!--\s*oz\b[\s\S]*?-->/g, "").trim() };
   };
+  // A body as written: the text without any marker of its own, then the one marker line. `\x3c` is `<`, as in META.
+  const withMeta = (body, meta) => splitMeta(body).body + "\n\n\x3c!-- oz " + JSON.stringify(meta) + " -->";
   const FIELD = { priority: "Priority", targetDate: "Target date", startDate: "Start date" };
   const field = (i, name) => { const f = (i.field_values || []).find(x => String(x.field || x.name || "").toLowerCase() === name.toLowerCase()); return f ? String(f.value ?? "") : ""; };
   const state = i => String(i.state || "open").toLowerCase() === "open" ? "open" : i.state_reason === "not_planned" ? "dismissed" : "done";
@@ -68,9 +70,7 @@ export function githubTracker({ call, owner, repo, server = "github" }) {
     // `issue_fields`), and takes the child's id, not its number.
     async create({ key, meta, title, body, labels, priority, targetDate, assignee, type, parent }) {
       const fields = [...(priority ? [{ field_name: FIELD.priority, field_option_name: priority }] : []), ...(targetDate ? [{ field_name: FIELD.targetDate, value: targetDate }] : [])];
-      // `\x3c` is `<`, as in META above.
-      const text = String(body || "") + "\n\n\x3c!-- oz " + JSON.stringify({ key, ...meta }) + " -->";
-      const r = await call("issue_write", Object.assign({ method: "create", title, body: text, labels }, fields.length ? { issue_fields: fields } : {},
+      const r = await call("issue_write", Object.assign({ method: "create", title, body: withMeta(body, { key, ...meta }), labels }, fields.length ? { issue_fields: fields } : {},
         assignee ? { assignees: [assignee] } : {}, type ? { type } : {}));
       const url = r?.html_url || r?.url || "", n = r?.number || Number((String(url).match(/\/issues\/(\d+)/) || [])[1]);
       if (!n) throw { code: "no_issue", message: "the tracker did not return the new issue" };
@@ -79,6 +79,12 @@ export function githubTracker({ call, owner, repo, server = "github" }) {
       if (parent) try { await call("sub_issue_write", { method: "add", issue_number: parent, sub_issue_id: r?.id ?? (await t.get(n)).nodeId }); } catch (e) { parentError = t.failText(e); }
       return Object.assign({ id: n, ref: "#" + n, url: String(url).includes("/issues/") ? url : base + "/issues/" + n },
         parentError ? { parentNotSet: "the task was created, but not linked under #" + parent + ": " + parentError } : {});
+    },
+    // The whole marker line is rewritten from `meta`, so it takes a meta read fresh, key included: without the key the
+    // record would drop out of every getByKey, so nothing is written.
+    async update(id, { title, body, meta }) {
+      if (!meta?.key) throw { code: "stale", message: "the card's key could not be read, nothing was written" };
+      return call("issue_write", { method: "update", issue_number: id, title, body: withMeta(body, meta) });
     },
     setState: (id, s) => call("issue_write", s === "open" ? { method: "update", issue_number: id, state: "open" }
       : { method: "update", issue_number: id, state: "closed", state_reason: s === "done" ? "completed" : "not_planned" }),
@@ -162,6 +168,8 @@ export function artifactDbTracker({ db, now = () => new Date().toISOString(), ra
         state: "open", type: type || null, parent: parent || null, blockedBy: blockedBy || [], assignee: assignee || null, updated: now() });
       return { id: key, ref: "", url: "#" + key };
     }),
+    // `meta` is one field: a merge replaces it whole, so it takes the whole meta read fresh. Its key is the doc's own.
+    update: guard((key, { title, body, meta }) => { const { key: _, ...m } = meta || {}; return docOf(key).update({ title, body, meta: m, updated: now() }); }),
     setState: guard((key, s) => docOf(key).update({ state: s, updated: now() })),
     // Nested documents outlive their parent: the comments go first.
     delete: guard(async key => {
