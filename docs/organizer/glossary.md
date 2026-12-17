@@ -88,6 +88,10 @@ _Avoid_: Summary, description
 A named group of cards on the dashboard, filled by its own collector agent from its own instructions.
 _Avoid_: Block, group
 
+**Card edit**:
+The user's own change to a card's title or body, made through the assistant in the card's Cloud and approved on the page; the card's `meta.edited` records when. A later Sync run builds on the edited text instead of writing over it. *(Added 2026-12-16, ADR 0010.)*
+_Avoid_: Rewrite, override
+
 **Comment**:
 A message on a card, from the user (a prompt for Claude) or from Claude (its answer, carrying the reply signature).
 _Avoid_: Note
@@ -144,7 +148,7 @@ The leading user turn of every assistant call: the judgement rules setup bakes i
 _Avoid_: System prompt, conventions prompt
 
 **Approval**:
-The Allow / Deny click the assistant waits for before a write the write rule does not let through on its own: deleting a task, or any write outside the tracker, shown as a preview of what will be done. Deny, Stop or the call ending leaves nothing done. *(Added 2026-11-10.)*
+The Allow / Deny click the assistant waits for before a write the write rule does not let through on its own: deleting a task, editing a card, or any write outside the tracker, shown as a preview of what will be done. Deny, Stop or the call ending leaves nothing done. *(Added 2026-11-10.)*
 _Avoid_: Confirmation, consent
 
 **Theme**:

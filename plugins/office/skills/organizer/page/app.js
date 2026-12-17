@@ -636,6 +636,24 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
       return { closed: issue.id };
     },
   });
+  // The user's edit of this card (ADR 0010), on every card, buttons or not. Rewriting a brief loses the old text, so it
+  // waits for a click on a preview of the new one. `meta.edited` tells the Sync to keep the edit (references/card.md).
+  const editTool = (issue, run) => ({
+    annotations: { readOnlyHint: false, destructiveHint: true }, tracker: true,
+    name: "edit_card",
+    description: "Replace this card's title and/or its whole body, only when the user asks to edit, shorten or rewrite it. Give the full new text, not a diff. The user approves a preview on the page first.",
+    inputSchema: { type: "object", properties: {
+      title: { type: "string", description: "The new title in the user's language; leave out to keep the title." },
+      body: { type: "string", description: "The whole new body in Markdown, keeping the card's ## headings (## Brief first, its first paragraph the gist); leave out to keep the body." },
+    } },
+    check: input => OZ.cardEdit(issue, input, ""),
+    preview: input => { const e = OZ.cardEdit(issue, input, ""); return "Edit " + mdr(tracker.refMd(issue.id)) + "<p><strong>" + OZ.esc(e.title) + "</strong></p>" + mdr(e.body); },
+    async execute(input) {
+      await tracker.update(issue.id, OZ.cardEdit(await tracker.get(issue.id), input, new Date().toISOString()));
+      run.edited.push(issue.id);
+      return { edited: issue.id };
+    },
+  });
   const snoozeTool = (issue, run) => ({
     annotations: WRITE, tracker: true,
     name: "snooze_card",
@@ -809,7 +827,7 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
       ta.value = ""; err.textContent = ""; hand.textContent = "";
       st.turns = OZ.nextTurns(st.turns, text); show();
       // `gen` changes on "New conversation": a run it interrupted no longer writes into the cleared chat.
-      const out = say("claude", OZ.esc("Thinking…")), r = { made: [], hide: [], posted: [] }, gen = st.gen;
+      const out = say("claude", OZ.esc("Thinking…")), r = { made: [], hide: [], posted: [], edited: [] }, gen = st.gen;
       st.ctl = new AbortController(); send.disabled = true; stop.disabled = false;
       try {
         await connectorsReady;
@@ -837,8 +855,8 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
       } catch (e) {
         if (e?.text) out.innerHTML = mdr(e.text); else out.remove();
         say("note", OZ.esc(sampleText(e)) + r.made.map(m => " " + mdr(tracker.refMd(m.id))).join(""));
-        if (gen === st.gen && (r.made.length || r.hide.length || r.posted.length))
-          st.turns.push({ role: "assistant", content: "Done before the stop: " + [...r.made.map(m => "created #" + m.id), ...r.hide.map(n => "closed or snoozed #" + n), ...r.posted.map(n => "commented on #" + n)].join(", ") + "." });
+        if (gen === st.gen && (r.made.length || r.hide.length || r.posted.length || r.edited.length))
+          st.turns.push({ role: "assistant", content: "Done before the stop: " + [...r.made.map(m => "created #" + m.id), ...r.hide.map(n => "closed or snoozed #" + n), ...r.posted.map(n => "commented on #" + n), ...r.edited.map(n => "edited #" + n)].join(", ") + "." });
       } finally {
         denyAll(); prog.textContent = "";
         send.disabled = false; stop.disabled = true;
@@ -846,7 +864,7 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
         r.hide.forEach(n => GONE.set(n, 0));
         r.posted.forEach(n => { if (OPEN.has(n)) loadThread(n, () => render(true)); });
         if (r.hide.length) render(true);
-        if (r.made.length || r.hide.length) poll();
+        if (r.made.length || r.hide.length || r.edited.length) poll();
       }
     }
     send.onclick = run;
@@ -885,7 +903,7 @@ import { githubTracker, artifactDbTracker } from "./tracker.js";
       },
       tools: r => {
         const i = ISSUES.find(x => x.id === n) || issue;
-        return [commentTool(r, n), createTool(r, n), ...(buttons ? [closeTool(i, r), snoozeTool(i, r)] : []), deleteTool(r), ...repoTools()];
+        return [commentTool(r, n), createTool(r, n), editTool(i, r), ...(buttons ? [closeTool(i, r), snoozeTool(i, r)] : []), deleteTool(r), ...repoTools()];
       },
     });
   }

@@ -68,7 +68,7 @@ A marker is `<!-- oz {…} -->` on its own line before the signature of a signed
 
 - Carry out only [owner-made](#owner-made) content.
 - Upsert by key: `getByKey` first, `create` only when no record, open or closed, carries the key. Reopen a closed one only when its source says the matter is live again (a PR reopened).
-- One writer: collectors return cards; the main thread writes them one by one. Only Sync creates by key, so key uniqueness needs nothing from the store.
+- One writer: collectors return cards; the main thread writes them one by one. The one exception is the user's own edit of a card's title and body from the page, marked by `meta.edited` ([card.md](card.md#a-card-the-user-edited)); the Sync builds on it and never writes over it ([ADR 0010](https://github.com/EmblaTech/claude-plugins/blob/main/docs/organizer/adr/0010-page-edits-card-text.md)). Only Sync creates by key, so key uniqueness needs nothing from the store.
 - Delete before anything else: carry out the deletes the page left pending, as the storage reference's Operations say.
 - A source that could not be read is a failure, never "nothing new": leave its cards as they are, keep its cursor, and report it in the status record, quoting the error its call returned. A source whose tool or MCP is missing or not connected is the same failure: no call can be made, so the line names the source id and the missing tool in place of an error. A source never attempted is unread, and the Sync run is not done.
 

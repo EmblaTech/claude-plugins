@@ -279,6 +279,14 @@ export const OZ = (() => {
       parent, blockedBy: blockedBy.length ? blockedBy : undefined, type };
   }
 
+  // The user's edit from a card's Cloud chat (ADR 0010): the new title and/or body over the record as read, its meta kept
+  // whole plus `edited`, which tells the Sync to build on the user's text (references/card.md).
+  function cardEdit(rec, input, now) {
+    const title = String(input?.title ?? "").replace(/\s+/g, " ").trim(), body = String(input?.body ?? "").trim();
+    if (!title && !body) throw new Error("Give a new title or body: nothing was changed.");
+    return { title: title || rec.title, body: body || rec.body, meta: { ...rec.meta, edited: now } };
+  }
+
   // The write rule: does a tool call wait for the user's click? Decided from the tool's annotations, never its name,
   // with the MCP defaults (no `readOnlyHint` is a write, no `destructiveHint` is destructive), so an unknown tool asks.
   // Reads never ask; tracker writes ask only when destructive (delete); any other write asks, on a preview.
@@ -381,5 +389,5 @@ export const OZ = (() => {
   const isRateLimit = x => !!x && RATE_LIMIT.test([x.code, x.message,
     ...(x.isError && Array.isArray(x.content) ? x.content.map(c => c?.text) : [])].filter(Boolean).join(" "));
 
-  return { LABELS, rowIssue, detailParts, hierarchyText, isOpen, relOf, countLabel, buttonWords, canDone, openSubs, isBlocked, lazyTree, walkUp, liftMap, seriesLabels, seriesOnPage, seriesTasks, topLevel, MARK, MAX_ROUNDS, splitMark, continueInput, deepLink, folderOptions, rememberFolder, themeChoice, HOUR_MS, pollDelay, recentCalls, isRateLimit, commitDate, lastActive, fileText, fitBytes, fitSchema, pickTools, hasMarker, fitConversation, nextTurns, cardView, needsClick, trimTurns, newTask, isStale, parseCard, labelNames, withoutLabel, isVisible, byOrder, snoozeDate, snoozeUntil, isClaude, byTime, unanswered, withLinks, md, esc };
+  return { LABELS, rowIssue, detailParts, hierarchyText, isOpen, relOf, countLabel, buttonWords, canDone, openSubs, isBlocked, lazyTree, walkUp, liftMap, seriesLabels, seriesOnPage, seriesTasks, topLevel, MARK, MAX_ROUNDS, splitMark, continueInput, deepLink, folderOptions, rememberFolder, themeChoice, HOUR_MS, pollDelay, recentCalls, isRateLimit, commitDate, lastActive, fileText, fitBytes, fitSchema, pickTools, hasMarker, fitConversation, nextTurns, cardView, needsClick, trimTurns, newTask, cardEdit, isStale, parseCard, labelNames, withoutLabel, isVisible, byOrder, snoozeDate, snoozeUntil, isClaude, byTime, unanswered, withLinks, md, esc };
 })();
