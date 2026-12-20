@@ -1,0 +1,2 @@
+# Text files keep LF in the index and on disk, so edits and multi-line anchors match on every OS.
+* text=auto eol=lf
